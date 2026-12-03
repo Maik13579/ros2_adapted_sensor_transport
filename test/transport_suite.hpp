@@ -301,17 +301,28 @@ TEST_F(TransportTest, SeparateContextsUseRosRepresentation)
     settings.context = context;
     rclcpp::executors::SingleThreadedExecutor receiver(settings);
     receiver.add_node(other);
-    int count = 0;
+    int count = 0, matched = 0;
+    api::SubscriptionOptions options;
+    options.event_callbacks.matched_callback = [&](rclcpp::MatchedInfo & info) {
+        matched = info.current_count;
+      };
     auto pub = api::create_publisher<Adapted>(node, topic, qos);
     auto sub = api::create_subscription<Adapted>(other, topic, qos,
         [&](const Custom & message) {
           EXPECT_EQ(message.message.data, make_message().data); ++count;
-        });
-    ASSERT_TRUE(wait([&] {return pub->get_subscription_count() > 0;}));
+        }, options);
+    // The second context owns a separate DDS participant and executor. Process
+    // its match event before publishing the single volatile sample.
+    ASSERT_TRUE(wait([&] {
+        receiver.spin_some();
+        return pub->get_subscription_count() == 1 && matched == 1;
+      })) << "subscriptions=" << pub->get_subscription_count() << ", receiver matches=" << matched;
+    ASSERT_EQ(pub->get_intra_process_subscription_count(), 0U);
     pub->publish(frame());
-    ASSERT_TRUE(wait([&] {receiver.spin_some(); return count == 1;}));
-    EXPECT_EQ(pub->get_intra_process_subscription_count(), 0U);
-    EXPECT_EQ(Custom::to_ros, 1);
+    ASSERT_EQ(Custom::to_ros, 1);
+    ASSERT_TRUE(wait([&] {receiver.spin_some(); return count >= 1;}))
+      << "deliveries=" << count << ", conversions to custom=" << Custom::to_custom.load();
+    EXPECT_EQ(count, 1);
     EXPECT_EQ(Custom::to_custom, 1);
   }
   context->shutdown("done");
