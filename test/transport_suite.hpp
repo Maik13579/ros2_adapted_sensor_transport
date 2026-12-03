@@ -166,16 +166,27 @@ TEST_F(TransportTest, NativeRosPublisherFeedsAdaptedSubscription)
 TEST_F(TransportTest, MixedNativeAndAdaptedSubscribersReceiveOnce)
 {
   auto pub = api::create_publisher<Adapted>(node, topic, qos);
-  int local = 0, standard = 0;
+  int local = 0, standard = 0, matched = 0;
   auto adapted = api::create_subscription<Adapted>(node, topic, qos,
       [&](std::shared_ptr<const Custom>) {++local;});
   rclcpp::SubscriptionOptions options;
   options.use_intra_process_comm = rclcpp::IntraProcessSetting::Disable;
+  options.event_callbacks.matched_callback = [&](rclcpp::MatchedInfo & info) {
+      matched = info.current_count;
+    };
   auto normal = node->create_subscription<Ros>(topic, qos,
-      [&](typename Ros::ConstSharedPtr) {++standard;}, options);
-  ASSERT_TRUE(wait([&] {return pub->get_subscription_count() >= 2;}));
+      [&](typename Ros::ConstSharedPtr message) {
+        EXPECT_EQ(message->data, make_message().data); ++standard;
+      }, options);
+  // DDS discovery completes independently at each endpoint. Wait for the reader
+  // as well as the writer before sending this volatile, single-sample publication.
+  ASSERT_TRUE(wait([&] {return pub->get_subscription_count() == 2 && matched == 1;}))
+    << "subscriptions=" << pub->get_subscription_count() << ", native matches=" << matched;
+  ASSERT_EQ(pub->get_intra_process_subscription_count(), 1U);
   pub->publish(frame());
-  ASSERT_TRUE(wait([&] {return local == 1 && standard == 1;}));
+  ASSERT_EQ(Custom::to_ros, 1);
+  ASSERT_TRUE(wait([&] {return local >= 1 && standard >= 1;}))
+    << "adapted deliveries=" << local << ", native deliveries=" << standard;
   const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(150);
   while (std::chrono::steady_clock::now() < end) {executor.spin_some();}
   EXPECT_EQ(local, 1);
