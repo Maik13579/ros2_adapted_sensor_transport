@@ -10,9 +10,7 @@
   <depend>image_transport</depend>
   <depend>sensor_msgs</depend>
   <test_depend>ament_cmake_gtest</test_depend>
-  <test_depend condition="$ROS_DISTRO != 'lyrical'">rmw_fastrtps_cpp</test_depend>
-  <test_depend condition="$ROS_DISTRO == 'lyrical'" version_gte="9.4.11">rmw_fastrtps_cpp</test_depend>
-  <test_depend condition="$ROS_DISTRO == 'lyrical'" version_gte="9.4.11">rmw_fastrtps_shared_cpp</test_depend>
+  <test_depend>rmw_fastrtps_cpp</test_depend>
   <test_depend>compressed_image_transport</test_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>

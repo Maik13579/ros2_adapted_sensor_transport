@@ -34,8 +34,6 @@ jobs:
           apt-get update
           rosdep update
           rosdep install --from-paths /root/ros2_ws/src -riy --rosdistro ${{ matrix.rosdistro }}
-          # Refresh installed test dependencies to include middleware fixes.
-          rosdep install --from-paths /root/ros2_ws/src -ry --rosdistro ${{ matrix.rosdistro }} --dependency-types=test --reinstall
 
       - name: Build
         working-directory: /root/ros2_ws

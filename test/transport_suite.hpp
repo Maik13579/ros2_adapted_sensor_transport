@@ -163,8 +163,14 @@ TEST_F(TransportTest, NativeRosPublisherFeedsAdaptedSubscription)
   EXPECT_EQ(Custom::to_custom, 1);
 }
 
+// rmw_fastrtps 9.x before 9.4.11 reports the buffer-channel writer GID instead
+// of the primary publisher GID, so local subscribers receive both IPC and DDS copies.
+// Skip only this affected case: https://github.com/ros2/rmw_fastrtps/pull/932.
 TEST_F(TransportTest, MixedNativeAndAdaptedSubscribersReceiveOnce)
 {
+#ifdef ADAPTED_SENSOR_TRANSPORT_FASTDDS_GID_BUG
+  GTEST_SKIP() << "rmw_fastrtps 9.x before 9.4.11 duplicates mixed intra-process/DDS delivery";
+#endif
   auto pub = api::create_publisher<Adapted>(node, topic, qos);
   int local = 0, standard = 0, matched = 0;
   auto adapted = api::create_subscription<Adapted>(node, topic, qos,

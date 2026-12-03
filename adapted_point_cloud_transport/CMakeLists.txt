@@ -18,11 +18,7 @@ target_link_libraries(point_cloud_pipeline ${PROJECT_NAME})
 install(TARGETS point_cloud_pipeline DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
-  if("$ENV{ROS_DISTRO}" STREQUAL "lyrical")
-    # Buffer-channel samples need the primary publisher GID for native deduplication.
-    find_package(rmw_fastrtps_cpp 9.4.11 REQUIRED)
-    find_package(rmw_fastrtps_shared_cpp 9.4.11 REQUIRED)
-  endif()
+  find_package(rmw_fastrtps_cpp REQUIRED)
   find_package(ament_cmake_gtest REQUIRED)
   add_executable(raw_peer_${PROJECT_NAME} test/raw_peer.cpp)
   target_link_libraries(raw_peer_${PROJECT_NAME} ${PROJECT_NAME})
@@ -31,6 +27,11 @@ if(BUILD_TESTING)
   target_compile_definitions(test_${PROJECT_NAME} PRIVATE
     RAW_PEER_PATH="$<TARGET_FILE:raw_peer_${PROJECT_NAME}>")
   target_compile_options(test_${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
+  if(rmw_fastrtps_cpp_VERSION VERSION_GREATER_EQUAL "9.0.0" AND
+      rmw_fastrtps_cpp_VERSION VERSION_LESS "9.4.11")
+    target_compile_definitions(test_${PROJECT_NAME} PRIVATE
+      ADAPTED_SENSOR_TRANSPORT_FASTDDS_GID_BUG)
+  endif()
   set_tests_properties(test_${PROJECT_NAME} PROPERTIES
     ENVIRONMENT "RMW_IMPLEMENTATION=rmw_fastrtps_cpp;ROS_LOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/ros_logs")
 endif()
