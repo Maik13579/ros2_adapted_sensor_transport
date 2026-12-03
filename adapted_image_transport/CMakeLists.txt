@@ -18,6 +18,11 @@ target_link_libraries(image_pipeline ${PROJECT_NAME})
 install(TARGETS image_pipeline DESTINATION lib/${PROJECT_NAME})
 
 if(BUILD_TESTING)
+  if("$ENV{ROS_DISTRO}" STREQUAL "lyrical")
+    # Buffer-channel samples need the primary publisher GID for native deduplication.
+    find_package(rmw_fastrtps_cpp 9.4.11 REQUIRED)
+    find_package(rmw_fastrtps_shared_cpp 9.4.11 REQUIRED)
+  endif()
   find_package(ament_cmake_gtest REQUIRED)
   add_executable(raw_peer_${PROJECT_NAME} test/raw_peer.cpp)
   target_link_libraries(raw_peer_${PROJECT_NAME} ${PROJECT_NAME})
