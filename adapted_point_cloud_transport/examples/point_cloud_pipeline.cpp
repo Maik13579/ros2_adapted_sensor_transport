@@ -26,9 +26,8 @@ int main(int argc, char ** argv)
   auto node = std::make_shared<rclcpp::Node>("point_cloud_pipeline",
       rclcpp::NodeOptions().use_intra_process_comms(true));
   using Adapted = rclcpp::TypeAdapter<Frame, sensor_msgs::msg::PointCloud2>;
-  auto publisher = adapted_point_cloud_transport::create_publisher<Adapted>(node, "points", 10);
+  auto publisher = adapted_point_cloud_transport::create_publisher<Adapted>(node, "points");
   auto subscription = adapted_point_cloud_transport::create_subscription<Adapted>(node, "points",
-    10,
       [logger = node->get_logger()](const std::shared_ptr<const Frame> & frame) {
         RCLCPP_INFO(logger, "Received adapted frame %u x %u", frame->sensor.width,
           frame->sensor.height);

@@ -25,8 +25,8 @@ int main(int argc, char ** argv)
   auto node = std::make_shared<rclcpp::Node>("image_pipeline",
       rclcpp::NodeOptions().use_intra_process_comms(true));
   using Adapted = rclcpp::TypeAdapter<Frame, sensor_msgs::msg::Image>;
-  auto publisher = adapted_image_transport::create_publisher<Adapted>(node, "image", 10);
-  auto subscription = adapted_image_transport::create_subscription<Adapted>(node, "image", 10,
+  auto publisher = adapted_image_transport::create_publisher<Adapted>(node, "image");
+  auto subscription = adapted_image_transport::create_subscription<Adapted>(node, "image",
       [logger = node->get_logger()](const std::shared_ptr<const Frame> & frame) {
         RCLCPP_INFO(logger, "Received adapted frame %u x %u", frame->sensor.width,
           frame->sensor.height);

@@ -88,10 +88,10 @@ protected:
 
 TEST_F(TransportTest, OwnedDeliveryPreservesPointerAndNeedsNoConversion)
 {
-  auto pub = api::create_publisher<Adapted>(node, topic, qos);
+  auto pub = api::create_publisher<Adapted>(node, topic);
   const Custom * received = nullptr;
   auto sub = api::create_subscription<Adapted>(
-    node, topic, qos, [&](std::unique_ptr<Custom> message) {received = message.get();});
+    node, topic, [&](std::unique_ptr<Custom> message) {received = message.get();});
   ASSERT_EQ(pub->get_intra_process_subscription_count(), 1U);
   auto message = frame();
   const Custom * original = message.get();
@@ -140,21 +140,24 @@ TEST_F(TransportTest, MultiplePublishersAndArrivalRemoval)
 
 TEST_F(TransportTest, PlainMessagesAndNativeSubscriber)
 {
-  auto pub = api::create_publisher<Ros>(node, topic, qos);
+  auto pub = api::create_publisher<Ros>(node, topic);
   int count = 0;
-  auto sub = node->create_subscription<Ros>(topic, qos,
+  auto sub = node->create_subscription<Ros>(topic, rclcpp::SensorDataQoS(),
       [&](typename Ros::ConstSharedPtr message) {
         EXPECT_EQ(message->data, make_message().data); ++count;
       });
+  auto reliable = node->create_subscription<Ros>(topic, qos,
+      [](typename Ros::ConstSharedPtr) {});
+  EXPECT_EQ(pub->get_intra_process_subscription_count(), 1U);
   pub->publish(make_message());
   ASSERT_TRUE(wait([&] {return count == 1;}));
 }
 
 TEST_F(TransportTest, NativeRosPublisherFeedsAdaptedSubscription)
 {
-  auto pub = node->create_publisher<Ros>(topic, qos);
+  auto pub = node->create_publisher<Ros>(topic, rclcpp::SensorDataQoS());
   int count = 0;
-  auto sub = api::create_subscription<Adapted>(node, topic, qos,
+  auto sub = api::create_subscription<Adapted>(node, topic,
       [&](std::unique_ptr<Custom> message) {
         EXPECT_EQ(message->message.data, make_message().data); ++count;
       });
@@ -263,8 +266,8 @@ TEST_F(TransportTest, CallbackGroupIsForwarded)
   api::SubscriptionOptions options;
   options.callback_group = group;
   int count = 0;
-  auto pub = api::create_publisher<Adapted>(node, topic, qos);
-  auto sub = api::create_subscription<Adapted>(node, topic, qos,
+  auto pub = api::create_publisher<Adapted>(node, topic);
+  auto sub = api::create_subscription<Adapted>(node, topic,
       [&](const Custom &) {++count;}, options);
   pub->publish(frame());
   executor.spin_some();
@@ -281,11 +284,11 @@ TEST_F(TransportTest, RealPluginRoundTripIsExplicitAndSynchronous)
       plugin_package() + "/raw", plugin_package() + "/" + codec_name()})}));
   configure_codec(*transport_node);
   executor.add_node(transport_node);
-  auto pub = api::create_publisher<Adapted>(transport_node, "/encoded", qos);
+  auto pub = api::create_publisher<Adapted>(transport_node, "/encoded");
   api::SubscriptionOptions options;
   options.transport = codec_name();
   int count = 0;
-  auto sub = api::create_subscription<Adapted>(transport_node, "/encoded", qos,
+  auto sub = api::create_subscription<Adapted>(transport_node, "/encoded",
       [&](const std::shared_ptr<const Custom> & message) {
         EXPECT_EQ(message->message.data, make_message().data); ++count;
       }, options);

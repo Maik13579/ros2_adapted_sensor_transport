@@ -39,7 +39,8 @@ public:
    * non-raw selection is valid. QoS and options are forwarded to each endpoint.
    */
   Publisher(
-    rclcpp::Node::SharedPtr node, const std::string & topic, const rclcpp::QoS & qos,
+    rclcpp::Node::SharedPtr node, const std::string & topic,
+    const rclcpp::QoS & qos = rclcpp::SensorDataQoS(),
     const rclcpp::PublisherOptions & options = {})
   : node_(require_node(std::move(node))),
     topic_(node_->get_node_topics_interface()->resolve_topic_name(topic)),

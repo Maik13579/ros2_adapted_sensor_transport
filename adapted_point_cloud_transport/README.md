@@ -13,7 +13,7 @@ Supports `sensor_msgs::msg::PointCloud2` and
 
 using Message = sensor_msgs::msg::PointCloud2;
 auto pub = adapted_point_cloud_transport::create_publisher<Message>(
-  node, "/points", rclcpp::QoS(10));
+  node, "/points");
 
 auto message = std::make_unique<Message>();
 // Populate the message.
@@ -24,6 +24,9 @@ The `node` argument is an `rclcpp::Node::SharedPtr`. An optional fourth argument
 accepts `rclcpp::PublisherOptions`. Publication by const reference is also
 supported. The call completes conversion and publication before returning.
 
+Omitting QoS uses the official `rclcpp::SensorDataQoS()` profile. Pass an explicit
+QoS argument to select another profile.
+
 Messages are published only through transports with matching subscribers.
 Transient-local durability raises `std::invalid_argument` when creating a publisher
 or subscriber, because history is not maintained for late subscribers.
@@ -33,7 +36,7 @@ For an application representation, define its REP-2007 adapter and use:
 ```cpp
 using Adapted = rclcpp::adapt_type<MyFrame>::as<sensor_msgs::msg::PointCloud2>;
 auto pub = adapted_point_cloud_transport::create_publisher<Adapted>(
-  node, "/points", rclcpp::QoS(10));
+  node, "/points");
 pub->publish(std::make_unique<MyFrame>());
 ```
 
@@ -46,7 +49,7 @@ representation.
 
 ```cpp
 auto sub = adapted_point_cloud_transport::create_subscription<Message>(
-  node, "/points", rclcpp::QoS(10),
+  node, "/points",
   [](std::shared_ptr<const Message> message) {
     // Consume the message.
   });
@@ -63,7 +66,7 @@ Select a plugin with subscription options:
 adapted_point_cloud_transport::SubscriptionOptions options;
 options.transport = "zstd";
 auto sub = adapted_point_cloud_transport::create_subscription<Message>(
-  node, "/points", rclcpp::QoS(10),
+  node, "/points",
   [](const Message & message) { /* Consume the decoded message. */ }, options);
 ```
 

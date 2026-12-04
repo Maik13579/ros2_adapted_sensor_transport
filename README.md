@@ -29,6 +29,9 @@ with ordinary ROS publishers, subscribers, and tools.
 `publish()` executes synchronously on the calling thread. Plugin decoding and
 application callbacks execute through the receiving node's executor. The selected transport remains fixed for the lifetime of the subscription.
 
+Omitting QoS uses the official `rclcpp::SensorDataQoS()` profile. Pass an explicit
+QoS argument to select another profile.
+
 Messages are published only through transports with matching subscribers.
 Transient-local durability raises `std::invalid_argument` when creating a publisher
 or subscriber, because history is not maintained for late subscribers.

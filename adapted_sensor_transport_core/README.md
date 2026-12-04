@@ -20,6 +20,9 @@ endpoint retains the adapter type, while plugin endpoints use its ROS message.
 string, defaulting to `raw`. Publisher options are ordinary
 `rclcpp::PublisherOptions`. Callbacks receive the application message type.
 
+Omitting QoS uses the official `rclcpp::SensorDataQoS()` profile. Pass an explicit
+QoS argument to select another profile.
+
 Messages are published only through transports with matching subscribers.
 Transient-local durability raises `std::invalid_argument` when creating a publisher
 or subscriber, because history is not maintained for late subscribers.

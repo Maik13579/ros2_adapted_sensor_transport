@@ -31,6 +31,13 @@ public:
   static_assert(std::is_same_v<RosMessage, typename Backend::RosMessage>,
     "Message or TypeAdapter ROS type must match the sensor transport");
 
+  /// Subscribe with the standard sensor-data QoS profile.
+  template<class Callback>
+  Subscriber(
+    rclcpp::Node::SharedPtr node, const std::string & topic,
+    Callback callback, const SubscriptionOptions & options = {})
+  : Subscriber(std::move(node), topic, rclcpp::SensorDataQoS(), std::move(callback), options) {}
+
   /// Subscribe to exactly the selected transport; missing plugins throw.
   /** Raw subscriptions preserve native rclcpp scheduling and adaptation. Plugin
    * subscriptions decode before converting to the application's custom type.
