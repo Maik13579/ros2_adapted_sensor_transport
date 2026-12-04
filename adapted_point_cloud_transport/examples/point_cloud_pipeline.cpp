@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 #include <chrono>
 #include <memory>
+#include <sensor_msgs/point_cloud2_iterator.hpp>
 #include <adapted_point_cloud_transport/adapted_point_cloud_transport.hpp>
 
 // Applications can attach their own processing state or storage to this type.
@@ -38,14 +39,16 @@ int main(int argc, char ** argv)
         frame->sensor.header.frame_id = "sensor";
         frame->sensor.height = 1;
         frame->sensor.width = 1;
-        frame->sensor.point_step = 4;
-        frame->sensor.row_step = 4;
-        sensor_msgs::msg::PointField field;
-        field.name = "x";
-        field.datatype = sensor_msgs::msg::PointField::FLOAT32;
-        field.count = 1;
-        frame->sensor.fields = {field};
-        frame->sensor.data = {0, 0, 128, 63};
+        // Geometry codecs such as Draco require all three position fields.
+        sensor_msgs::PointCloud2Modifier modifier(frame->sensor);
+        modifier.setPointCloud2FieldsByString(1, "xyz");
+        modifier.resize(1);
+        sensor_msgs::PointCloud2Iterator<float> x(frame->sensor, "x");
+        sensor_msgs::PointCloud2Iterator<float> y(frame->sensor, "y");
+        sensor_msgs::PointCloud2Iterator<float> z(frame->sensor, "z");
+        *x = 1.0F;
+        *y = 0.0F;
+        *z = 0.0F;
         publisher->publish(std::move(frame));
     });
   rclcpp::spin(node);
