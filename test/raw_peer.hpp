@@ -3,6 +3,7 @@
 #include <chrono>
 #include <thread>
 #include <rclcpp/rclcpp.hpp>
+#include "raw_peer_protocol.hpp"
 int main(int argc, char ** argv)
 {
   if (argc != 2) {return 2;}
@@ -14,6 +15,8 @@ int main(int argc, char ** argv)
   auto sub = node->create_subscription<Ros>(topic, 32,
       [&](typename Ros::ConstSharedPtr message) {
         pub->publish(*message);
+        // Readiness probes can be retried while both DDS paths finish discovery.
+        if (message->header.frame_id == kPeerReadyFrame) {return;}
         pub->wait_for_all_acked(std::chrono::seconds(2));
         done = true;
       });

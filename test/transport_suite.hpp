@@ -450,36 +450,6 @@ TEST_F(TransportTest, ExistingSharedMemoryPluginRoundTrip)
   ASSERT_TRUE(wait([&] {return received;}));
 }
 
-TEST_F(TransportTest, SeparateProcessNativeRoundTrip)
-{
-  int received = 0;
-  auto pub = api::create_publisher<Adapted>(node, topic, qos);
-  auto sub = api::create_subscription<Adapted>(node, topic + "/reply", qos,
-      [&](const Custom & message) {
-        EXPECT_EQ(message.message.data, make_message().data); ++received;
-      });
-  const pid_t child = fork();
-  ASSERT_GE(child, 0);
-  if (child == 0) {
-    execl(RAW_PEER_PATH, RAW_PEER_PATH, topic.c_str(), static_cast<char *>(nullptr));
-    _exit(127);
-  }
-  const bool matched = wait([&] {return pub->get_subscription_count() > 0;});
-  bool delivered = false;
-  if (matched) {
-    pub->publish(frame());
-    delivered = wait([&] {return received > 0;});
-  }
-  int status = 0;
-  bool reaped = false;
-  const bool exited = wait([&] {
-        if (!reaped) {reaped = waitpid(child, &status, WNOHANG) == child;}
-        return reaped;
-    });
-  if (!exited) {kill(child, SIGKILL); waitpid(child, &status, 0);}
-  EXPECT_TRUE(matched);
-  EXPECT_TRUE(delivered);
-  EXPECT_TRUE(exited);
-  EXPECT_TRUE(WIFEXITED(status) && WEXITSTATUS(status) == 0);
-}
+#include "process_transport_suite.hpp"
+
 #endif  // ADAPTED_SENSOR_TRANSPORT_TEST__TRANSPORT_SUITE_HPP_
