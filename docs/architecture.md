@@ -65,5 +65,6 @@ follow normal executor exception handling.
 
 Handles use shared ownership. Their endpoint objects keep the node alive, and
 subscriptions capture the application callback without capturing the wrapper.
-Plugin loader lifetime follows the ROS context, keeping shared-library code
-valid for executor-retained event handlers and callback objects.
+One plugin factory set per sensor backend lives for the process, keeping shared-library
+code valid for executor-retained event handlers and callback objects throughout cleanup.
+Factory frontends remain available while class_loader releases its global library cache.

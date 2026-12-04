@@ -3,18 +3,15 @@
 #ifndef ADAPTED_SENSOR_TRANSPORT_CORE__LOADERS_HPP_
 #define ADAPTED_SENSOR_TRANSPORT_CORE__LOADERS_HPP_
 
-#include <memory>
 #include <pluginlib/class_loader.hpp>
-#include <rclcpp/rclcpp.hpp>
 
 namespace adapted_sensor_transport_core
 {
-/// Keep plugin code loaded for as long as a context can retain executor entities.
-/**
- * Executors may retain subscriptions, event handlers, and their callbacks after
- * the owning plugin handle is released. Unloading its library at that point
- * would invalidate those callbacks and vtables. Context ownership makes loader
- * lifetime independent of a particular wrapper.
+/// Keep plugin factories and code available throughout process cleanup.
+/** Executors can retain plugin callbacks beyond the transport handle lifetime.
+ * Factory frontends therefore live for the process, matching the upstream
+ * transport factories. Destroying them from a late ROS context destructor can
+ * access class_loader objects already freed by its global cache cleanup.
  */
 template<class Backend>
 struct Loaders
@@ -28,9 +25,11 @@ struct Loaders
 };
 
 template<class Backend>
-std::shared_ptr<Loaders<Backend>> context_loaders(const rclcpp::Node::SharedPtr & node)
+Loaders<Backend> & plugin_loaders()
 {
-  return node->get_node_base_interface()->get_context()->template get_sub_context<Loaders<Backend>>();
+  // One bounded factory set per backend; class_loader owns its global cache teardown.
+  static auto * const loaders = new Loaders<Backend>();
+  return *loaders;
 }
 }  // namespace adapted_sensor_transport_core
 #endif  // ADAPTED_SENSOR_TRANSPORT_CORE__LOADERS_HPP_

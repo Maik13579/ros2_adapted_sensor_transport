@@ -43,14 +43,14 @@ public:
     const rclcpp::QoS & qos = rclcpp::SensorDataQoS(),
     const rclcpp::PublisherOptions & options = {})
   : node_(require_node(std::move(node))),
-    topic_(node_->get_node_topics_interface()->resolve_topic_name(topic)),
-    loaders_(context_loaders<Backend>(node_))
+    topic_(node_->get_node_topics_interface()->resolve_topic_name(topic))
   {
     validate_durability(qos);
+    auto & loaders = plugin_loaders<Backend>();
     const auto selected = enabled_plugins(
-      *node_, topic_, loaders_->publishers.getDeclaredClasses(), Backend::package_name() + "/raw");
+      *node_, topic_, loaders.publishers.getDeclaredClasses(), Backend::package_name() + "/raw");
     for (const auto & name : selected) {
-      auto plugin = loaders_->publishers.createSharedInstance(name);
+      auto plugin = loaders.publishers.createSharedInstance(name);
       Backend::advertise(*plugin, node_, topic_, qos, options);
       plugins_.push_back(std::move(plugin));
     }
@@ -125,7 +125,6 @@ private:
 
   rclcpp::Node::SharedPtr node_;
   std::string topic_;
-  std::shared_ptr<Loaders<Backend>> loaders_;
   // Upstream codecs can own mutable compression contexts even in const methods.
   // Serialize publication so concurrent callers cannot enter those contexts together.
   mutable std::mutex publish_mutex_;

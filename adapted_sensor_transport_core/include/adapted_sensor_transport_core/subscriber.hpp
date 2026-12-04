@@ -62,8 +62,8 @@ public:
       validate_durability(raw_->get_actual_qos());
       return;
     }
-    loaders_ = context_loaders<Backend>(node_);
-    plugin_ = loaders_->subscribers.createSharedInstance(Plugin::getLookupName(transport_));
+    auto & loaders = plugin_loaders<Backend>();
+    plugin_ = loaders.subscribers.createSharedInstance(Plugin::getLookupName(transport_));
     Backend::subscribe(
       *plugin_, node_, topic_,
       [callback = std::move(callback)](const std::shared_ptr<const RosMessage> & message) mutable {
@@ -103,7 +103,6 @@ private:
   rclcpp::Node::SharedPtr node_;
   std::string topic_;
   std::string transport_;
-  std::shared_ptr<Loaders<Backend>> loaders_;
   std::shared_ptr<Plugin> plugin_;
   typename rclcpp::Subscription<MessageT>::SharedPtr raw_;
 };

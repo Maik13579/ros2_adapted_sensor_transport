@@ -426,9 +426,9 @@ TEST_F(TransportTest, ConcurrentPublicationsUseNativeQueueSemantics)
 
 TEST_F(TransportTest, ExistingSharedMemoryPluginRoundTrip)
 {
-  const auto loaders = adapted_sensor_transport_core::context_loaders<api::detail::Backend>(node);
-  if (!loaders->publishers.isClassAvailable(plugin_package() + "/shm_pub") ||
-    !loaders->subscribers.isClassAvailable(plugin_package() + "/shm_sub"))
+  auto & loaders = adapted_sensor_transport_core::plugin_loaders<api::detail::Backend>();
+  if (!loaders.publishers.isClassAvailable(plugin_package() + "/shm_pub") ||
+    !loaders.subscribers.isClassAvailable(plugin_package() + "/shm_sub"))
   {
     GTEST_SKIP() << "Optional upstream shared-memory plugin is not installed";
   }

@@ -37,8 +37,8 @@ Publisher `get_topic_name()` returns the resolved base topic. Subscriber
 differ from the base topic. `get_transport()` returns the selected transport.
 
 Endpoint handles use shared ownership. Releasing the last handle releases its
-ROS entities and transport plugin instances; loaders are retained by the ROS context
-so executor-held callback objects also retain valid shared-library code.
+ROS entities and transport plugin instances. One factory set per sensor backend
+stays available throughout process cleanup for executor-held callbacks and event handlers.
 
 ## Sensor APIs
 
