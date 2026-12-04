@@ -45,6 +45,7 @@ public:
     topic_(node_->get_node_topics_interface()->resolve_topic_name(topic)),
     loaders_(context_loaders<Backend>(node_))
   {
+    validate_durability(qos);
     const auto selected = enabled_plugins(
       *node_, topic_, loaders_->publishers.getDeclaredClasses(), Backend::package_name() + "/raw");
     for (const auto & name : selected) {
@@ -53,6 +54,7 @@ public:
       plugins_.push_back(std::move(plugin));
     }
     raw_ = node_->create_publisher<MessageT>(topic_, qos, options);
+    validate_durability(raw_->get_actual_qos());
   }
 
   /// Publish a borrowed message synchronously; native delivery may copy it.
@@ -60,10 +62,10 @@ public:
   {
     std::lock_guard<std::mutex> lock(publish_mutex_);
     publish_plugins(message);
-    raw_->publish(message);
+    if (has_raw_subscribers()) {raw_->publish(message);}
   }
 
-  /// Borrow for active plugins, then transfer ownership to the native publisher.
+  /// Borrow for active plugins, then transfer ownership when raw subscribers match.
   /** A null pointer throws. Plugin/adaptation errors propagate to the caller;
    * the native publication is attempted only after all plugin calls succeed.
    */
@@ -73,7 +75,7 @@ public:
     if (!message) {throw std::invalid_argument("Cannot publish a null message");}
     // All borrowing transports finish before native rclcpp receives ownership.
     publish_plugins(*message);
-    raw_->publish(std::move(message));
+    if (has_raw_subscribers()) {raw_->publish(std::move(message));}
   }
 
   /// Return the resolved public base topic.
@@ -94,6 +96,12 @@ public:
   }
 
 private:
+  bool has_raw_subscribers() const
+  {
+    // Native IPC matching can complete before DDS discovery reports the same endpoint.
+    return raw_->get_subscription_count() > 0 || raw_->get_intra_process_subscription_count() > 0;
+  }
+
   void publish_plugins(const CustomMessage & message) const
   {
     if constexpr (Adapter::is_specialized::value) {

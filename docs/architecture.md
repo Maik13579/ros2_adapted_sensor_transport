@@ -31,13 +31,19 @@ Lyrical. Overload detection selects the node-pointer and RMW-QoS APIs on Jazzy.
 Each publication checks the subscriber count of each non-raw endpoint.
 When any need the adapted message's ROS representation, one conversion supplies
 all of them. They finish borrowing before the original owned custom message is
-moved into the native publisher. Plugin publication failures propagate to the
-caller and prevent that invocation from reaching the final native publication.
+moved into the native publisher. Raw publication runs only when native DDS or
+intra-process subscribers match. Both counts are checked because intra-process
+matching can complete before DDS discovery. Plugin publication failures propagate
+to the caller and prevent that invocation from reaching the native publication.
 Delivery to earlier endpoints remains completed when a later plugin raises.
 
+Transient-local durability raises `std::invalid_argument` at publisher or subscriber
+construction because publication only runs for connected subscribers. Both the
+requested QoS and the resolved native raw QoS are checked.
+
 The native publisher independently decides whether it needs a ROS conversion
-for its consumers or retained history. Plain ROS messages are passed to plugins
-without adaptation. A const-reference publication retains native copy semantics.
+for its consumers. Plain ROS messages are passed to plugins without adaptation.
+A const-reference publication retains native copy semantics.
 Concurrent publications through one handle are serialized to protect the
 compression contexts owned by upstream codecs.
 

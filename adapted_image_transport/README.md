@@ -24,6 +24,10 @@ The `node` argument is an `rclcpp::Node::SharedPtr`. An optional fourth argument
 accepts `rclcpp::PublisherOptions`. Publication by const reference is also
 supported. The call completes conversion and publication before returning.
 
+Messages are published only through transports with matching subscribers.
+Transient-local durability raises `std::invalid_argument` when creating a publisher
+or subscriber, because history is not maintained for late subscribers.
+
 For an application representation, define its REP-2007 adapter and use:
 
 ```cpp

@@ -202,10 +202,31 @@ TEST_F(TransportTest, MixedNativeAndAdaptedSubscribersReceiveOnce)
 
 TEST_F(TransportTest, NoSubscribersNeedsNoAdaptation)
 {
-  auto pub = api::create_publisher<Adapted>(node, topic, qos);
-  pub->publish(frame());
-  EXPECT_EQ(Custom::to_ros, 0);
-  EXPECT_THROW(pub->publish(std::unique_ptr<Custom>{}), std::invalid_argument);
+  for (const bool ipc_enabled : {false, true}) {
+    SCOPED_TRACE(ipc_enabled);
+    rclcpp::PublisherOptions options;
+    options.use_intra_process_comm = ipc_enabled ?
+      rclcpp::IntraProcessSetting::Enable : rclcpp::IntraProcessSetting::Disable;
+    auto pub = api::create_publisher<Adapted>(node, topic, qos, options);
+    pub->publish(frame());
+    const auto message = frame();
+    pub->publish(*message);
+    EXPECT_EQ(Custom::to_ros, 0);
+    EXPECT_THROW(pub->publish(std::unique_ptr<Custom>{}), std::invalid_argument);
+  }
+}
+
+TEST_F(TransportTest, TransientLocalIsRejected)
+{
+  const auto retained = rclcpp::QoS(1).transient_local();
+  EXPECT_THROW(api::create_publisher<Adapted>(node, topic, retained), std::invalid_argument);
+  EXPECT_THROW(api::create_publisher<Ros>(node, topic, retained), std::invalid_argument);
+  for (const auto & transport : {std::string("raw"), codec_name()}) {
+    api::SubscriptionOptions options;
+    options.transport = transport;
+    EXPECT_THROW(api::create_subscription<Adapted>(node, topic, retained,
+      [](const Custom &) {}, options), std::invalid_argument);
+  }
 }
 
 TEST_F(TransportTest, PublishDoesNotCoalesceMessages)
@@ -255,7 +276,7 @@ TEST_F(TransportTest, CallbackGroupIsForwarded)
 TEST_F(TransportTest, RealPluginRoundTripIsExplicitAndSynchronous)
 {
   auto transport_node = std::make_shared<rclcpp::Node>("plugin_roundtrip", rclcpp::NodeOptions()
-      .use_intra_process_comms(true).parameter_overrides({
+      .use_intra_process_comms(false).parameter_overrides({
     rclcpp::Parameter("encoded.enable_pub_plugins", std::vector<std::string>{
       plugin_package() + "/raw", plugin_package() + "/" + codec_name()})}));
   configure_codec(*transport_node);
@@ -268,12 +289,17 @@ TEST_F(TransportTest, RealPluginRoundTripIsExplicitAndSynchronous)
       [&](const std::shared_ptr<const Custom> & message) {
         EXPECT_EQ(message->message.data, make_message().data); ++count;
       }, options);
-  ASSERT_TRUE(wait([&] {return pub->get_subscription_count() > 0;}));
+  ASSERT_TRUE(wait([&] {
+      return pub->get_subscription_count() == 1 && sub->get_publisher_count() == 1;
+    }));
   EXPECT_EQ(sub->get_transport(), codec_name());
   pub->publish(frame());
-  EXPECT_EQ(Custom::to_ros, 1);  // Conversion happened on the caller before returning.
-  ASSERT_TRUE(wait([&] {return count == 1;}));
-  EXPECT_EQ(Custom::to_custom, 1);
+  EXPECT_EQ(Custom::to_ros, 1);  // Plugin-only delivery converts once even with IPC disabled.
+  const auto message = frame();
+  pub->publish(*message);
+  EXPECT_EQ(Custom::to_ros, 2);
+  ASSERT_TRUE(wait([&] {return count == 2;}));
+  EXPECT_EQ(Custom::to_custom, 2);
   EXPECT_EQ(pub->get_intra_process_subscription_count(), 0U);
 }
 
@@ -417,6 +443,7 @@ TEST_F(TransportTest, ExistingSharedMemoryPluginRoundTrip)
       }, options);
   ASSERT_TRUE(wait([&] {return pub->get_subscription_count() > 0;}));
   pub->publish(frame());
+  EXPECT_EQ(Custom::to_ros, 1);
   ASSERT_TRUE(wait([&] {return received;}));
 }
 

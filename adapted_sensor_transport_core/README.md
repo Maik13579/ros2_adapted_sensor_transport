@@ -20,6 +20,10 @@ endpoint retains the adapter type, while plugin endpoints use its ROS message.
 string, defaulting to `raw`. Publisher options are ordinary
 `rclcpp::PublisherOptions`. Callbacks receive the application message type.
 
+Messages are published only through transports with matching subscribers.
+Transient-local durability raises `std::invalid_argument` when creating a publisher
+or subscriber, because history is not maintained for late subscribers.
+
 Publisher `get_subscription_count()` sums connections to the native raw
 endpoint and all enabled plugin endpoints. Its
 `get_intra_process_subscription_count()` describes only the native raw endpoint.

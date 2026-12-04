@@ -26,6 +26,16 @@ inline rclcpp::Node::SharedPtr require_node(rclcpp::Node::SharedPtr node)
   return node;
 }
 
+/// Reject retained-history QoS because publication requires connected subscribers.
+inline void validate_durability(const rclcpp::QoS & qos)
+{
+  if (qos.durability() == rclcpp::DurabilityPolicy::TransientLocal) {
+    throw std::invalid_argument(
+            "Transient-local durability is not supported: "
+            "sensor transports publish only while subscribers are connected");
+  }
+}
+
 /// Derive filter parameter names from a resolved topic relative to the node namespace.
 inline std::string parameter_prefix(const rclcpp::Node & node, const std::string & topic)
 {

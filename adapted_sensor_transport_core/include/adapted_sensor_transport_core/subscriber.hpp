@@ -44,6 +44,7 @@ public:
     topic_(node_->get_node_topics_interface()->resolve_topic_name(topic)),
     transport_(options.transport)
   {
+    validate_durability(qos);
     static_assert(
       std::is_invocable_v<Callback, std::shared_ptr<const CustomMessage>>||
       std::is_invocable_v<Callback, std::unique_ptr<CustomMessage>>||
@@ -51,6 +52,7 @@ public:
       "Callback must accept a shared const message, unique message, or const reference");
     if (transport_ == "raw") {
       raw_ = node_->create_subscription<MessageT>(topic_, qos, std::move(callback), options);
+      validate_durability(raw_->get_actual_qos());
       return;
     }
     loaders_ = context_loaders<Backend>(node_);
